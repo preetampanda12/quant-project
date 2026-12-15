@@ -1,0 +1,410 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../apps/api/src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SessionStatus {
+  COMPLETE
+  PARTIAL
+  UNAVAILABLE
+  PROCESSING
+  FAILED
+}
+
+enum ReportStatus {
+  PENDING
+  GENERATING
+  PUBLISHED
+  DELAYED
+  FAILED
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  DELAYED
+}
+
+enum ValidationStatus {
+  VALID
+  INVALID
+  PARTIAL
+}
+
+model MarketCandle5m {
+  id                   BigInt           @id @default(autoincrement())
+  symbol               String           @db.VarChar(20)
+  interval             String           @default("5m") @db.VarChar(10)
+  openTime             DateTime         @map("open_time") @db.Timestamptz(3)
+  closeTime            DateTime         @map("close_time") @db.Timestamptz(3)
+  open                 Decimal          @db.Decimal(28, 12)
+  high                 Decimal          @db.Decimal(28, 12)
+  low                  Decimal          @db.Decimal(28, 12)
+  close                Decimal          @db.Decimal(28, 12)
+  volume               Decimal          @db.Decimal(38, 18)
+  quoteVolume          Decimal          @map("quote_volume") @db.Decimal(38, 18)
+  tradeCount           Int              @map("trade_count")
+  takerBuyBaseVolume   Decimal          @map("taker_buy_base_volume") @db.Decimal(38, 18)
+  takerBuyQuoteVolume  Decimal          @map("taker_buy_quote_volume") @db.Decimal(38, 18)
+  source               String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint       String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus     ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt          DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, interval, openTime])
+  @@index([symbol, openTime(sort: Desc)])
+  @@map("market_candles_5m")
+}
+
+model OpenInterest5m {
+  id               BigInt           @id @default(autoincrement())
+  symbol           String           @db.VarChar(20)
+  interval         String           @default("5m") @db.VarChar(10)
+  timestamp        DateTime         @db.Timestamptz(3)
+  baseAssetOi      Decimal          @map("base_asset_oi") @db.Decimal(38, 18)
+  quoteValueOi     Decimal          @map("quote_value_oi") @db.Decimal(38, 18)
+  source           String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint   String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt      DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, interval, timestamp])
+  @@index([symbol, timestamp(sort: Desc)])
+  @@map("open_interest_5m")
+}
+
+model TakerVolume5m {
+  id               BigInt           @id @default(autoincrement())
+  symbol           String           @db.VarChar(20)
+  interval         String           @default("5m") @db.VarChar(10)
+  timestamp        DateTime         @db.Timestamptz(3)
+  buyVolume        Decimal          @map("buy_volume") @db.Decimal(38, 18)
+  sellVolume       Decimal          @map("sell_volume") @db.Decimal(38, 18)
+  buySellRatio     Decimal?         @map("buy_sell_ratio") @db.Decimal(28, 12)
+  delta            Decimal          @db.Decimal(38, 18)
+  source           String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint   String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt      DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, interval, timestamp])
+  @@index([symbol, timestamp(sort: Desc)])
+  @@map("taker_volume_5m")
+}
+
+model FundingEvent {
+  id               BigInt           @id @default(autoincrement())
+  symbol           String           @db.VarChar(20)
+  fundingTime      DateTime         @map("funding_time") @db.Timestamptz(3)
+  fundingRate      Decimal          @map("funding_rate") @db.Decimal(28, 18)
+  markPrice        Decimal?         @map("mark_price") @db.Decimal(28, 12)
+  source           String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint   String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt      DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, fundingTime])
+  @@index([symbol, fundingTime(sort: Desc)])
+  @@map("funding_events")
+}
+
+model OrderBookSnapshot {
+  id               BigInt           @id @default(autoincrement())
+  symbol           String           @db.VarChar(20)
+  timestamp        DateTime         @db.Timestamptz(3)
+  lastUpdateId     BigInt?          @map("last_update_id")
+  bidNotional      Decimal          @map("bid_notional") @db.Decimal(38, 18)
+  askNotional      Decimal          @map("ask_notional") @db.Decimal(38, 18)
+  imbalance        Decimal?         @db.Decimal(28, 18)
+  depthLevels      Int              @map("depth_levels")
+  bestBid          Decimal?         @map("best_bid") @db.Decimal(28, 12)
+  bestAsk          Decimal?         @map("best_ask") @db.Decimal(28, 12)
+  source           String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint   String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt      DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, timestamp])
+  @@index([symbol, timestamp(sort: Desc)])
+  @@map("order_book_snapshots")
+}
+
+model TopTraderRatio5m {
+  id                   BigInt           @id @default(autoincrement())
+  symbol               String           @db.VarChar(20)
+  interval             String           @default("5m") @db.VarChar(10)
+  timestamp            DateTime         @db.Timestamptz(3)
+  topLongRatio         Decimal          @map("top_long_ratio") @db.Decimal(10, 6)
+  topShortRatio        Decimal          @map("top_short_ratio") @db.Decimal(10, 6)
+  topLongShortRatio    Decimal          @map("top_long_short_ratio") @db.Decimal(18, 8)
+  globalLongRatio      Decimal?         @map("global_long_ratio") @db.Decimal(10, 6)
+  globalShortRatio     Decimal?         @map("global_short_ratio") @db.Decimal(10, 6)
+  globalLongShortRatio Decimal?         @map("global_long_short_ratio") @db.Decimal(18, 8)
+  source               String           @default("BINANCE") @db.VarChar(40)
+  sourceEndpoint       String           @map("source_endpoint") @db.VarChar(120)
+  validationStatus     ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt          DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@unique([symbol, interval, timestamp])
+  @@index([symbol, timestamp(sort: Desc)])
+  @@map("top_trader_ratio_5m")
+}
+
+model ForcedLiquidation {
+  id               BigInt           @id @default(autoincrement())
+  symbol           String           @db.VarChar(20)
+  timestamp        DateTime         @db.Timestamptz(3)
+  side             String           @db.VarChar(10)
+  liquidatedSide   String           @map("liquidated_side") @db.VarChar(10)
+  price            Decimal          @db.Decimal(28, 12)
+  quantity         Decimal          @db.Decimal(38, 18)
+  notionalUsd      Decimal          @map("notional_usd") @db.Decimal(38, 18)
+  source           String           @default("BINANCE_WS") @db.VarChar(40)
+  sourceEndpoint   String           @default("wss://fstream.binance.com/ws/ethusdt@forceOrder") @map("source_endpoint") @db.VarChar(120)
+  validationStatus ValidationStatus @default(VALID) @map("validation_status")
+  ingestionAt      DateTime         @default(now()) @map("ingestion_at") @db.Timestamptz(3)
+
+  @@index([symbol, timestamp(sort: Desc)])
+  @@map("forced_liquidations")
+}
+
+model DailySessionSummary {
+  id                    String        @id @default(cuid())
+  symbol                String        @db.VarChar(20)
+  sessionDate           DateTime      @map("session_date") @db.Date
+  windowName            String        @map("window_name") @db.VarChar(64)
+  windowStart           DateTime      @map("window_start") @db.Timestamptz(3)
+  windowEnd             DateTime      @map("window_end") @db.Timestamptz(3)
+  status                SessionStatus @default(PROCESSING)
+  sourceType            String        @map("source_type") @db.VarChar(32)
+  priceOpen             Decimal?      @map("price_open") @db.Decimal(28, 12)
+  priceHigh             Decimal?      @map("price_high") @db.Decimal(28, 12)
+  priceLow              Decimal?      @map("price_low") @db.Decimal(28, 12)
+  priceClose            Decimal?      @map("price_close") @db.Decimal(28, 12)
+  priceChangePercent    Decimal?      @map("price_change_percent") @db.Decimal(18, 8)
+  priceRangePercent     Decimal?      @map("price_range_percent") @db.Decimal(18, 8)
+  closeLocation         Decimal?      @map("close_location") @db.Decimal(18, 8)
+  oiStart               Decimal?      @map("oi_start") @db.Decimal(38, 18)
+  oiEnd                 Decimal?      @map("oi_end") @db.Decimal(38, 18)
+  oiMax                 Decimal?      @map("oi_max") @db.Decimal(38, 18)
+  oiMin                 Decimal?      @map("oi_min") @db.Decimal(38, 18)
+  oiChange              Decimal?      @map("oi_change") @db.Decimal(38, 18)
+  oiChangeQuote         Decimal?      @map("oi_change_quote") @db.Decimal(38, 18)
+  oiChangePercent       Decimal?      @map("oi_change_percent") @db.Decimal(18, 8)
+  oiPriceClassification String?       @map("oi_price_classification") @db.VarChar(64)
+  totalTakerBuy         Decimal?      @map("total_taker_buy") @db.Decimal(38, 18)
+  totalTakerSell        Decimal?      @map("total_taker_sell") @db.Decimal(38, 18)
+  cumulativeDelta       Decimal?      @map("cumulative_delta") @db.Decimal(38, 18)
+  normalizedDelta       Decimal?      @map("normalized_delta") @db.Decimal(18, 12)
+  priceCvdDivergence    Decimal?      @map("price_cvd_divergence") @db.Decimal(18, 8)
+  latestFundingRate     Decimal?      @map("latest_funding_rate") @db.Decimal(28, 18)
+  averageFundingRate    Decimal?      @map("average_funding_rate") @db.Decimal(28, 18)
+  fundingEventCount     Int           @default(0) @map("funding_event_count")
+  obiAverage            Decimal?      @map("obi_average") @db.Decimal(28, 18)
+  obiMedian             Decimal?      @map("obi_median") @db.Decimal(28, 18)
+  obiMax                Decimal?      @map("obi_max") @db.Decimal(28, 18)
+  obiMin                Decimal?      @map("obi_min") @db.Decimal(28, 18)
+  obiLatest             Decimal?      @map("obi_latest") @db.Decimal(28, 18)
+  obiSampleCount        Int           @default(0) @map("obi_sample_count")
+  topTraderLongEnd        Decimal?      @map("top_trader_long_end") @db.Decimal(10, 6)
+  topTraderShortEnd       Decimal?      @map("top_trader_short_end") @db.Decimal(10, 6)
+  topTraderLongShortRatio Decimal?      @map("top_trader_long_short_ratio") @db.Decimal(18, 8)
+  globalLongEnd           Decimal?      @map("global_long_end") @db.Decimal(10, 6)
+  globalShortEnd          Decimal?      @map("global_short_end") @db.Decimal(10, 6)
+  globalLongShortRatio    Decimal?      @map("global_long_short_ratio") @db.Decimal(18, 8)
+  smartMoneyDivergence    Decimal?      @map("smart_money_divergence") @db.Decimal(18, 8)
+  totalLongLiquidationUsd Decimal?      @map("total_long_liquidation_usd") @db.Decimal(38, 18)
+  totalShortLiquidationUsd Decimal?     @map("total_short_liquidation_usd") @db.Decimal(38, 18)
+  netLiquidationUsd       Decimal?      @map("net_liquidation_usd") @db.Decimal(38, 18)
+  liquidationEventCount   Int           @default(0) @map("liquidation_event_count")
+  candleCoverage        Decimal       @default(0) @map("candle_coverage") @db.Decimal(8, 4)
+  oiCoverage            Decimal       @default(0) @map("oi_coverage") @db.Decimal(8, 4)
+  takerCoverage         Decimal       @default(0) @map("taker_coverage") @db.Decimal(8, 4)
+  obiCoverage           Decimal?      @map("obi_coverage") @db.Decimal(8, 4)
+  completeness          Decimal       @default(0) @db.Decimal(8, 4)
+  validity              Decimal       @default(0) @db.Decimal(8, 4)
+  statisticalConfidence String        @default("LIMITED") @map("statistical_confidence") @db.VarChar(32)
+  missingData           Json          @default("[]") @map("missing_data")
+  historicalRanks       Json?         @map("historical_ranks")
+  similarSessions       Json?         @map("similar_sessions")
+  finalizedAt           DateTime?     @map("finalized_at") @db.Timestamptz(3)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  aiReports             DailyAiReport[]
+  futureOutcome         FutureOutcome?
+
+  @@unique([symbol, sessionDate, windowName])
+  @@index([symbol, sessionDate(sort: Desc)])
+  @@map("daily_session_summaries")
+}
+
+model DailyAiReport {
+  id                     String        @id @default(cuid())
+  sessionId              String        @map("session_id")
+  session                DailySessionSummary @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  publishedAt            DateTime?     @map("published_at") @db.Timestamptz(3)
+  deadline               DateTime      @db.Timestamptz(3)
+  groqModel              String        @map("groq_model") @db.VarChar(120)
+  summary                String?       @db.Text
+  structuredAnalysis     Json?         @map("structured_analysis")
+  historicalObservations Json?         @map("historical_observations")
+  missingDataWarnings    Json          @default("[]") @map("missing_data_warnings")
+  status                 ReportStatus  @default(PENDING)
+  failureReason          String?       @map("failure_reason") @db.Text
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sessionId])
+  @@index([publishedAt(sort: Desc)])
+  @@map("daily_ai_reports")
+}
+
+model IngestionCheckpoint {
+  id                String   @id @default(cuid())
+  symbol            String   @db.VarChar(20)
+  dataset           String   @db.VarChar(50)
+  lastExchangeTime  DateTime? @map("last_exchange_time") @db.Timestamptz(3)
+  lastSuccessAt     DateTime? @map("last_success_at") @db.Timestamptz(3)
+  lastErrorAt       DateTime? @map("last_error_at") @db.Timestamptz(3)
+  lastError         String?  @map("last_error") @db.Text
+  metadata          Json?
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([symbol, dataset])
+  @@map("ingestion_checkpoints")
+}
+
+model BackgroundJob {
+  id           String    @id @default(cuid())
+  queueJobId   String?   @unique @map("queue_job_id") @db.VarChar(160)
+  name         String    @db.VarChar(80)
+  status       JobStatus @default(QUEUED)
+  attempts     Int       @default(0)
+  scheduledFor DateTime? @map("scheduled_for") @db.Timestamptz(3)
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt   DateTime? @map("finished_at") @db.Timestamptz(3)
+  durationMs   Int?      @map("duration_ms")
+  error        String?   @db.Text
+  metadata     Json?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([name, createdAt(sort: Desc)])
+  @@map("background_jobs")
+}
+
+model TelegramDelivery {
+  id             String   @id @default(cuid())
+  symbol         String   @db.VarChar(20)
+  sessionDate    DateTime @map("session_date") @db.Date
+  chatIdHash     String   @map("chat_id_hash") @db.VarChar(64)
+  status         String   @default("PENDING") @db.VarChar(24)
+  bias           String?  @db.VarChar(16)
+  confidence     Int?
+  reportText     String?  @map("report_text") @db.Text
+  messageIds     Json     @default("[]") @map("message_ids")
+  attempts       Int      @default(0)
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  failureReason  String?  @map("failure_reason") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([symbol, sessionDate, chatIdHash])
+  @@index([sessionDate(sort: Desc), status])
+  @@map("telegram_deliveries")
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  title     String      @default("Research conversation") @db.VarChar(160)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages  AiMessage[]
+
+  @@index([updatedAt(sort: Desc)])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String         @map("conversation_id")
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String         @db.VarChar(16)
+  content        String         @db.Text
+  sourceSessions Json?          @map("source_sessions")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model BackfillRun {
+  id              String        @id @default(cuid())
+  requestedDays   Int           @map("requested_days")
+  completedDays   Int           @default(0) @map("completed_days")
+  status          SessionStatus @default(PROCESSING)
+  startedAt       DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt     DateTime?     @map("completed_at") @db.Timestamptz(3)
+  errors          Json          @default("[]")
+  coverage        Json?
+
+  @@index([startedAt(sort: Desc)])
+  @@map("backfill_runs")
+}
+
+model FutureOutcome {
+  id                 String              @id @default(cuid())
+  sessionId          String              @unique @map("session_id")
+  session            DailySessionSummary @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  outcomeWindowStart DateTime            @map("outcome_window_start") @db.Timestamptz(3)
+  outcomeWindowEnd   DateTime            @map("outcome_window_end") @db.Timestamptz(3)
+  calculatedAt       DateTime            @default(now()) @map("calculated_at") @db.Timestamptz(3)
+  priceChangePercent Decimal?            @map("price_change_percent") @db.Decimal(18, 8)
+  metadata           Json?
+
+  @@map("future_outcomes")
+}
+
+model NewsArticle {
+  id               String   @id @default(cuid())
+  canonicalUrl     String   @unique @map("canonical_url") @db.VarChar(2048)
+  sourceId         String   @map("source_id") @db.VarChar(80)
+  sourceName       String   @map("source_name") @db.VarChar(160)
+  sourceType       String   @map("source_type") @db.VarChar(32)
+  title            String   @db.VarChar(1000)
+  description      String?  @db.Text
+  articleContent   String?  @map("article_content") @db.Text
+  contentFetchedAt DateTime? @map("content_fetched_at") @db.Timestamptz(3)
+  imageUrl         String?  @map("image_url") @db.VarChar(2048)
+  language         String?  @db.VarChar(16)
+  publishedAt      DateTime @map("published_at") @db.Timestamptz(3)
+  fetchedAt        DateTime @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  relevanceScore   Decimal  @default(0) @map("relevance_score") @db.Decimal(5, 4)
+  credibilityScore Decimal  @default(0) @map("credibility_score") @db.Decimal(5, 4)
+  eventType        String?  @map("event_type") @db.VarChar(64)
+  sentiment        String?  @db.VarChar(24)
+  impactHorizon    String?  @map("impact_horizon") @db.VarChar(32)
+  impactScore      Int?     @map("impact_score")
+  confidence       Int?
+  aiSummary        String?  @map("ai_summary") @db.Text
+  aiRationale      String?  @map("ai_rationale") @db.Text
+  aiAnalyzedAt     DateTime? @map("ai_analyzed_at") @db.Timestamptz(3)
+  analysisVersion  Int      @default(0) @map("analysis_version")
+  marketConfirmation String? @map("market_confirmation") @db.VarChar(24)
+  marketEvidence   Json?    @map("market_evidence")
+  rawMetadata      Json?    @map("raw_metadata")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([relevanceScore(sort: Desc), publishedAt(sort: Desc)])
+  @@index([impactScore(sort: Desc), publishedAt(sort: Desc)])
+  @@map("news_articles")
+}

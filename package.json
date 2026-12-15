@@ -1,0 +1,33 @@
+{
+  "name": "eth-session-intelligence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Auditable ETHUSDT futures session research platform",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "concurrently -n api,worker,web -c cyan,magenta,blue \"npm run dev -w @esi/api\" \"npm run worker -w @esi/api\" \"npm run dev -w @esi/web\"",
+    "build": "npm run build -w @esi/shared && npm run build -w @esi/api && npm run build -w @esi/web",
+    "typecheck": "npm run typecheck -w @esi/shared && npm run typecheck -w @esi/api && npm run typecheck -w @esi/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "telegram:recover": "node apps/api/dist/telegram-cli.js",
+    "test:e2e": "playwright test -c apps/web/playwright.config.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.7.2",
+    "concurrently": "^9.2.1",
+    "prisma": "^7.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.5"
+  },
+  "engines": {"node": ">=20.19"},
+  "overrides": {"esbuild": "^0.28.2"}
+}

@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-background: #080b0f;
+  --color-surface: #0d1218;
+  --color-panel: #111820;
+  --color-line: #202a35;
+  --color-muted: #7e8a99;
+  --color-accent: #39a9ff;
+  --color-cyan: #37d4e8;
+  --color-positive: #2dcd91;
+  --color-negative: #f05b67;
+  --color-warning: #e8ae4b;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --shadow-panel: 0 16px 48px rgba(0, 0, 0, .22);
+  --animate-pulse-soft: pulseSoft 2s ease-in-out infinite;
+}
+
+@keyframes pulseSoft { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+:root { color-scheme: dark; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+html { background: #080b0f; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #080b0f; color: #e8edf2; }
+button, input, select, textarea { font: inherit; }
+::selection { background: rgba(57,169,255,.3); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #26323e; border: 2px solid #0d1218; border-radius: 10px; }
+
+@layer components {
+  .terminal-grid { background-image: linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px); background-size: 32px 32px; }
+  .data-label { @apply text-[10px] font-semibold uppercase tracking-[.14em] text-muted; }
+  .mono-value { @apply font-mono tabular-nums tracking-tight; }
+  .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background; }
+}

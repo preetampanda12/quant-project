@@ -1,0 +1,35 @@
+{
+  "name": "@esi/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "worker": "tsx watch src/worker.ts",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@esi/shared": "*",
+    "@fastify/cors": "^11.1.0",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/sensible": "^6.0.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bullmq": "^6.3.15",
+    "dotenv": "^17.2.3",
+    "fast-xml-parser": "^5.11.2",
+    "fastify": "^5.6.1",
+    "groq-sdk": "^0.37.0",
+    "ioredis": "^5.8.1",
+    "pg": "^8.16.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5",
+    "esbuild": "^0.28.2",
+    "pino-pretty": "^13.1.1"
+  }
+}
